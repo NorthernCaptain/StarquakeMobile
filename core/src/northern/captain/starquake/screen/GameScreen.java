@@ -272,6 +272,7 @@ public class GameScreen implements Screen {
         transitionManager.start(blob, new BlobTransition[]{
                 new AssemblyTransition()
         }, () -> {
+            gameState.refillHealth();
             if (restoreFlying) blob.startFlying();
             EventBus.get().post(GameEvent.BLOB_SPAWNED);
         });
@@ -370,7 +371,10 @@ public class GameScreen implements Screen {
             } else {
                 transitionManager.start(blob, new BlobTransition[]{
                         new AssemblyTransition()
-                }, () -> EventBus.get().post(GameEvent.BLOB_SPAWNED));
+                }, () -> {
+                    gameState.refillHealth();
+                    EventBus.get().post(GameEvent.BLOB_SPAWNED);
+                });
             }
         });
     }
@@ -513,10 +517,30 @@ public class GameScreen implements Screen {
     }
 
     private void updateLifting(float delta) {
+        if (delta > MAX_STEP) delta = MAX_STEP;
+
         liftController.update(delta);
+        updateWorldSimulation(delta);
+        updateDynamicActors(delta);
+    }
+
+    private void updateWorldSimulation(float delta) {
+        updateTempPlatforms(delta);
+
+        if (blob.attachment != null) {
+            blob.attachment.update(delta);
+        }
+
         for (GameObject obj : room.getObjects()) {
             obj.update(delta);
         }
+
+        gameState.update(delta);
+    }
+
+    private void updateDynamicActors(float delta) {
+        projectileManager.update(delta, room);
+        enemyManager.update(delta, room, blob, gameState);
     }
 
     private static final float MAX_STEP = 1f / 30f;
@@ -549,23 +573,14 @@ public class GameScreen implements Screen {
             stepTimer = 0;
         }
 
-        updateTempPlatforms(delta);
-
-        if (blob.attachment != null) {
-            blob.attachment.update(delta);
-        }
-
+        placeTempPlatformIfRequested();
         // Save prev ground state BEFORE blob.update changes onGround,
         // then objects can detect landing (onGround && !prevOnGround)
         BreakableFloor.postUpdateBlobTracking();
         BreakableFloor.updateBlobTracking(blob);
         blob.update(delta, room);
 
-        for (GameObject obj : room.getObjects()) {
-            obj.update(delta);
-        }
-
-        gameState.update(delta);
+        updateWorldSimulation(delta);
 
         // Shooting
         if (inputManager.isJustPressed(Action.ACTION_A)) {
@@ -592,9 +607,7 @@ public class GameScreen implements Screen {
                 }
             }
         }
-        projectileManager.update(delta, room);
-        enemyManager.update(delta, room, blob, gameState);
-
+        updateDynamicActors(delta);
         Array<GameObject> overlapping = getOverlappingObjects();
         dispatchObjectActions(overlapping);
         checkObjectCollisions(overlapping);
@@ -602,7 +615,7 @@ public class GameScreen implements Screen {
         checkRoomExit();
     }
 
-    private void updateTempPlatforms(float delta) {
+    private void placeTempPlatformIfRequested() {
         if (blob.state != Blob.State.FLYING && inputManager.isJustPressed(Action.DOWN)) {
             float px = blob.x;
             float py = blob.y;
@@ -617,7 +630,9 @@ public class GameScreen implements Screen {
                 blob.vy = 0;
             }
         }
+    }
 
+    private void updateTempPlatforms(float delta) {
         Iterator<TempPlatform> it = platforms.iterator();
         while (it.hasNext()) {
             TempPlatform p = it.next();

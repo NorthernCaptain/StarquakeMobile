@@ -96,6 +96,11 @@ public class GameState {
         health = Math.min(health + amount, MAX_HEALTH);
     }
 
+    public void refillHealth() {
+        health = MAX_HEALTH;
+        healthAccum = 0;
+    }
+
     public void useLaser(int cost) {
         laserEnergy = Math.max(0, laserEnergy - cost);
     }
