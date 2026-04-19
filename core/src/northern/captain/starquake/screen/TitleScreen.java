@@ -46,11 +46,14 @@ public class TitleScreen implements Screen {
     // Star field
     private static final int STAR_COUNT = 150;
     private static final float STAR_SPEED = 0.3f;
+    private static final float STAR_SIZE_SCALE = 3f;
 
     // Banner
     private static final float BANNER_H = 48f * 256f / 320f; // ~38px, aspect preserved
     private static final float BANNER_TARGET_Y = VIEWPORT_H - BANNER_H - 4;
     private static final float BANNER_SLIDE_TIME = 0.5f;
+    private static final float VERSION_SCALE = 0.5f;
+    private static final Color VERSION_COLOR = new Color(0.45f, 0.45f, 0.45f, 1f);
 
     // Terrain: 2 big platforms (142) side by side = 4 tiles wide × 2 tall = 128×48
     private static final int BP_INDEX = 65;
@@ -381,8 +384,9 @@ public class TitleScreen implements Screen {
 
     private void renderStarsFaded(float fade) {
         TextureRegion pixel = game.assets.whitePixel;
+        float pixelScale = Math.max(1f, Gdx.graphics.getBackBufferScale());
         for (int i = 0; i < STAR_COUNT; i++) {
-            float size = 1f + starZ[i] * 3f;
+            float size = (1f + starZ[i] * 3f) * STAR_SIZE_SCALE / pixelScale;
             float alpha = (0.3f + starZ[i] * 0.7f) * fade;
             batch.setColor(starR[i], starG[i], starB[i], alpha);
             batch.draw(pixel, starX[i], starY[i], size, size);
@@ -401,6 +405,23 @@ public class TitleScreen implements Screen {
         if (game.assets.bannerScreen != null) {
             batch.draw(game.assets.bannerScreen, 0, bannerY, VIEWPORT_W, BANNER_H);
         }
+        renderVersionLabel();
+    }
+
+    private void renderVersionLabel() {
+        String version = game.getAppVersion();
+        if (version.length() == 0) return;
+
+        String label = "V." + version;
+        BitmapFont font = game.assets.font;
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        font.getData().setScale(VERSION_SCALE);
+        font.setColor(VERSION_COLOR);
+        float textW = label.length() * 8f * VERSION_SCALE;
+        font.draw(batch, label, VIEWPORT_W - textW - 4f, bannerY - 1f);
+        font.getData().setScale(oldScaleX, oldScaleY);
+        font.setColor(Color.WHITE);
     }
 
     // ---- Terrain ----

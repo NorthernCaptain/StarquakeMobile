@@ -10,6 +10,6 @@ public class DesktopLauncher {
         config.setTitle("Starquake");
         config.setWindowedMode(1280, 960);
         config.setResizable(true);
-        new Lwjgl3Application(new StarquakeGame(), config);
+        new Lwjgl3Application(new StarquakeGame("1.0.0"), config);
     }
 }

@@ -1,5 +1,6 @@
 package northern.captain.starquake.input;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import northern.captain.starquake.AppSettings;
@@ -24,13 +25,16 @@ public class TouchControls {
     private static final float TABLET_SCALE = 1.44f; // iPad controls:   +44% (two compounded 20% bumps)
     private static final float TABLET_MIN_SHORT_CM = 12f;  // tablet if short dim >= 12cm
     private static final float TABLET_BOTTOM_CM = 2.5f;  // D-pad center 2.5cm above bottom edge on tablets
-    private static final Color BTN_COLOR = new Color(1, 1, 1, 0.05f);
-    private static final Color BTN_PRESSED_COLOR = new Color(1, 1, 1, 0.12f);
-    private static final Color CIRCLE_COLOR = new Color(1, 1, 1, 0.04f);
-    private static final Color CIRCLE_ACTIVE_COLOR = new Color(1, 1, 1, 0.10f);
-    private static final Color SHADOW_COLOR = new Color(0, 0, 0, 0.07f);
-    private static final Color SHADOW_PRESSED_COLOR = new Color(0, 0, 0, 0.12f);
+    private static final Color BTN_COLOR = new Color(1, 1, 1, 0.18f);
+    private static final Color BTN_PRESSED_COLOR = new Color(1, 1, 1, 0.28f);
+    private static final Color CIRCLE_COLOR = new Color(1, 1, 1, 0.14f);
+    private static final Color CIRCLE_ACTIVE_COLOR = new Color(1, 1, 1, 0.24f);
+    private static final Color SHADOW_COLOR = new Color(0, 0, 0, 0.26f);
+    private static final Color SHADOW_PRESSED_COLOR = new Color(0, 0, 0, 0.34f);
     private static final float SHADOW_PAD_FRAC = 0.08f;
+    /** iOS renders on top of the aura effect which makes the overlay read
+     *  heavier than on Android; fade controls 20% more transparent there. */
+    private static final float IOS_ALPHA_FACTOR = 0.80f;
 
     private static final float DEAD_ZONE = 0.15f;
     private static final float CORNER_RADIUS_FRAC = 0.15f; // rounded corner as fraction of button size
@@ -39,6 +43,9 @@ public class TouchControls {
     private final ShapeRenderer shapes = new ShapeRenderer();
     private final ScreenViewport viewport = new ScreenViewport();
     private boolean leftHanded;
+    private final float alphaFactor = Gdx.app.getType() == Application.ApplicationType.iOS
+            ? IOS_ALPHA_FACTOR : 1f;
+    private final Color tmpColor = new Color();
 
     // D-pad button zones (walk mode)
     private final Rectangle zoneUp    = new Rectangle();
@@ -262,11 +269,11 @@ public class TouchControls {
             drawRoundedButton(zoneRight, InputManager.Action.RIGHT);
         } else {
             // Fly mode: circle pad
-            shapes.setColor(SHADOW_COLOR);
+            setShapeColor(SHADOW_COLOR);
             shapes.circle(circleCenterX, circleCenterY, circleRadius * (1f + SHADOW_PAD_FRAC), 32);
-            shapes.setColor(circlePointer >= 0 ? CIRCLE_ACTIVE_COLOR : CIRCLE_COLOR);
+            setShapeColor(circlePointer >= 0 ? CIRCLE_ACTIVE_COLOR : CIRCLE_COLOR);
             shapes.circle(circleCenterX, circleCenterY, circleRadius, 32);
-            shapes.setColor(0, 0, 0, 0.3f);
+            setShapeColor(0, 0, 0, 0.3f);
             shapes.circle(circleCenterX, circleCenterY, circleInnerRadius, 16);
 
             if (circlePointer >= 0) {
@@ -274,7 +281,7 @@ public class TouchControls {
                 float ay = inputManager.getAnalogY();
                 float dotX = circleCenterX + ax * circleRadius * 0.7f;
                 float dotY = circleCenterY + ay * circleRadius * 0.7f;
-                shapes.setColor(1, 1, 1, 0.5f);
+                setShapeColor(1, 1, 1, 0.5f);
                 shapes.circle(dotX, dotY, circleRadius * 0.12f, 12);
             }
         }
@@ -288,10 +295,20 @@ public class TouchControls {
 
     private void drawRoundedButton(Rectangle zone, InputManager.Action action) {
         float pad = Math.min(zone.width, zone.height) * SHADOW_PAD_FRAC;
-        shapes.setColor(inputManager.isPressed(action) ? SHADOW_PRESSED_COLOR : SHADOW_COLOR);
+        setShapeColor(inputManager.isPressed(action) ? SHADOW_PRESSED_COLOR : SHADOW_COLOR);
         drawRoundedRect(zone.x - pad, zone.y - pad, zone.width + pad * 2f, zone.height + pad * 2f);
-        shapes.setColor(inputManager.isPressed(action) ? BTN_PRESSED_COLOR : BTN_COLOR);
+        setShapeColor(inputManager.isPressed(action) ? BTN_PRESSED_COLOR : BTN_COLOR);
         drawRoundedRect(zone.x, zone.y, zone.width, zone.height);
+    }
+
+    /** setColor with the per-platform alpha factor applied. */
+    private void setShapeColor(Color c) {
+        tmpColor.set(c.r, c.g, c.b, c.a * alphaFactor);
+        shapes.setColor(tmpColor);
+    }
+
+    private void setShapeColor(float r, float g, float b, float a) {
+        shapes.setColor(r, g, b, a * alphaFactor);
     }
 
     /** Draw a filled rounded rectangle using ShapeRenderer primitives. */
