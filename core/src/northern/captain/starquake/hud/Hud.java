@@ -46,14 +46,11 @@ public class Hud {
     private final BitmapFont font;
     private final Inventory inventory;
     private final StringBuilder sb = new StringBuilder(16);
-    private int debugRoomIndex;
     private int displayScore;
     private int scoreFrom;
     private int scoreTo;
     private float scoreTimer;
     private static final float SCORE_ANIM_TIME = 0.4f;
-
-    public void setDebugRoomIndex(int index) { debugRoomIndex = index; }
 
     // Vital icons: health, platforms, laser (top to bottom in source)
     private final TextureRegion iconHealth;
@@ -108,23 +105,16 @@ public class Hud {
         sb.append((char) ('0' + lives % 10));
         font.draw(batch, sb, 12, HUD_Y + HUD_H - 1);
 
-        // Debug: room number next to lives
-        sb.setLength(0);
-        sb.append('R');
-        if (debugRoomIndex < 100) sb.append('0');
-        if (debugRoomIndex < 10) sb.append('0');
-        sb.append(debugRoomIndex);
-        font.draw(batch, sb, 34, HUD_Y + HUD_H - 1);
-
         // Exploration %
         ScoreManager scoreMgr = ScoreManager.get();
         if (scoreMgr != null) {
             sb.setLength(0);
             int pct = scoreMgr.getExplorationPercent();
+            if (pct < 100) sb.append(' ');
             if (pct < 10) sb.append(' ');
             sb.append(pct);
             sb.append('%');
-            font.draw(batch, sb, 68, HUD_Y + HUD_H - 1);
+            font.draw(batch, sb, 34, HUD_Y + HUD_H - 1);
         }
 
         // Animated score display

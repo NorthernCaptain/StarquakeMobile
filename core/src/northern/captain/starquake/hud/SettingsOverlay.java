@@ -51,6 +51,8 @@ public class SettingsOverlay implements Overlay {
     private float timer;
     private int selected; // 0=music, 1=sound, 2=dpad
 
+    private boolean openDpadSetup;
+
     private final TextureRegion background;
     private final TextureRegion pixel;
     private final BitmapFont font;
@@ -116,8 +118,7 @@ public class SettingsOverlay implements Overlay {
                 if (SoundManager.get() != null) SoundManager.get().setEnabled(soundOn);
                 break;
             case 2:
-                boolean dpadRight = !settings.isDpadRight();
-                settings.setDpadRight(dpadRight);
+                openDpadSetup = true;
                 break;
         }
     }
@@ -149,11 +150,11 @@ public class SettingsOverlay implements Overlay {
 
         // Rows
         AppSettings settings = AppSettings.get();
-        boolean[] on = {settings.isMusicEnabled(), settings.isSoundEnabled(), settings.isDpadRight()};
+        boolean[] on = {settings.isMusicEnabled(), settings.isSoundEnabled()};
         String[] values = {
                 on[0] ? "ON" : "OFF",
                 on[1] ? "ON" : "OFF",
-                on[2] ? "RIGHT" : "LEFT"
+                "> SETUP"
         };
 
         for (int i = 0; i < ROW_COUNT; i++) {
@@ -169,15 +170,15 @@ public class SettingsOverlay implements Overlay {
             font.setColor(i == selected ? Color.YELLOW : Color.WHITE);
             font.draw(batch, LABELS[i], TEXT_X, rowY);
 
-            // Value color: music/sound = green/gray, dpad = green/yellow
+            // Value color: music/sound = green/gray, dpad = always yellow
             Color vc;
             if (i < 2) {
                 vc = on[i] ? GREEN : GRAY;
             } else {
-                vc = on[i] ? GREEN : YELLOW;
+                vc = YELLOW;
             }
             font.setColor(vc);
-            font.draw(batch, values[i], VALUE_X, rowY);
+            font.draw(batch, values[i], i < 2 ? VALUE_X : VALUE_X - 16, rowY);
         }
 
         font.setColor(Color.WHITE);
@@ -208,6 +209,13 @@ public class SettingsOverlay implements Overlay {
                 }
             }
         }
+    }
+
+    /** Returns true (and clears) if user activated D-pad setup. */
+    public boolean shouldOpenDpadSetup() {
+        boolean r = openDpadSetup;
+        openDpadSetup = false;
+        return r;
     }
 
     @Override

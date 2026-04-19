@@ -26,8 +26,12 @@ import northern.captain.starquake.services.GameServicesFactory;
 import northern.captain.starquake.services.LeaderboardDef;
 import northern.captain.starquake.world.SaveManager;
 import northern.captain.starquake.StarquakeGame;
+import northern.captain.starquake.hud.DpadSetupOverlay;
 import northern.captain.starquake.hud.SettingsOverlay;
 import northern.captain.starquake.input.InputManager;
+import northern.captain.starquake.world.Room;
+import northern.captain.starquake.world.RoomRenderer;
+import northern.captain.starquake.world.objects.GameObjectRegistry;
 import northern.captain.starquake.world.Blob;
 import northern.captain.starquake.world.transitions.TeleportTransition;
 
@@ -129,6 +133,9 @@ public class TitleScreen implements Screen {
 
     // Settings overlay
     private SettingsOverlay settingsOverlay;
+    private DpadSetupOverlay dpadSetupOverlay;
+    private Room dpadSetupRoom;
+    private RoomRenderer dpadSetupRenderer;
 
     // Sprites
     private Array<TextureAtlas.AtlasRegion> blobFrames;
@@ -239,9 +246,31 @@ public class TitleScreen implements Screen {
             return;
         }
 
+        // D-pad setup overlay — takes full screen control
+        if (dpadSetupOverlay != null) {
+            dpadSetupOverlay.update(delta);
+            dpadSetupOverlay.render();
+            if (dpadSetupOverlay.isDone()) {
+                dpadSetupOverlay.dispose();
+                dpadSetupOverlay = null;
+                if (dpadSetupRoom != null) { dpadSetupRoom.dispose(); dpadSetupRoom = null; }
+                if (dpadSetupRenderer != null) { dpadSetupRenderer.dispose(); dpadSetupRenderer = null; }
+                settingsOverlay = new SettingsOverlay(game.assets);
+            }
+            inputManager.update();
+            if (MusicManager.get() != null) MusicManager.get().update();
+            return;
+        }
+
         // Settings overlay active — freeze title screen behind it
         if (settingsOverlay != null) {
             settingsOverlay.update(delta, inputManager);
+            if (settingsOverlay.shouldOpenDpadSetup()) {
+                settingsOverlay = null;
+                openDpadSetup();
+                inputManager.update();
+                return;
+            }
             if (settingsOverlay.isDone()) {
                 settingsOverlay = null;
                 focus = Focus.PLAY;
@@ -310,7 +339,7 @@ public class TitleScreen implements Screen {
         if (transition.needsTarget()) {
             // Create GameScreen and get its first room terrain
             boolean hasSave = SaveManager.get() != null && SaveManager.get().hasSave();
-            int startRoom = hasSave ? SaveManager.get().getSavedRoom() : 435;
+            int startRoom = hasSave ? SaveManager.get().getSavedRoom() : 8;
             pendingGameScreen = new GameScreen(game, startRoom, hasSave);
             pendingGameScreen.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
             // Render the room FBO
@@ -632,6 +661,14 @@ public class TitleScreen implements Screen {
         settingsOverlay = new SettingsOverlay(game.assets);
     }
 
+    private void openDpadSetup() {
+        dpadSetupRenderer = new RoomRenderer(game.assets);
+        GameObjectRegistry registry = GameObjectRegistry.createDefault();
+        dpadSetupRoom = Room.build(game.assets, 435, registry);
+        TextureRegion terrain = dpadSetupRenderer.getTerrainTexture(dpadSetupRoom);
+        dpadSetupOverlay = new DpadSetupOverlay(game.assets, terrain);
+    }
+
     private void triggerExit() {
         if (exitTimer >= 0) return;
         SoundManager.play(SoundManager.SoundType.DEATH);
@@ -676,6 +713,7 @@ public class TitleScreen implements Screen {
         screenH = height;
         gameViewport.update(width, height, true);
         screenViewport.update(width, height, true);
+        if (dpadSetupOverlay != null) dpadSetupOverlay.resize(width, height);
     }
 
     @Override public void show() {}
@@ -688,6 +726,9 @@ public class TitleScreen implements Screen {
         batch.dispose();
         paletteShader.dispose();
         if (titleFbo != null) titleFbo.dispose();
+        if (dpadSetupOverlay != null) { dpadSetupOverlay.dispose(); dpadSetupOverlay = null; }
+        if (dpadSetupRoom != null) { dpadSetupRoom.dispose(); dpadSetupRoom = null; }
+        if (dpadSetupRenderer != null) { dpadSetupRenderer.dispose(); dpadSetupRenderer = null; }
         inputManager.disconnectControllers();
     }
 }

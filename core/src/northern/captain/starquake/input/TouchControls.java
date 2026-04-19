@@ -2,6 +2,7 @@ package northern.captain.starquake.input;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import northern.captain.starquake.AppSettings;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
@@ -23,10 +24,13 @@ public class TouchControls {
     private static final float TABLET_SCALE = 1.44f; // iPad controls:   +44% (two compounded 20% bumps)
     private static final float TABLET_MIN_SHORT_CM = 12f;  // tablet if short dim >= 12cm
     private static final float TABLET_BOTTOM_CM = 2.5f;  // D-pad center 2.5cm above bottom edge on tablets
-    private static final Color BTN_COLOR = new Color(1, 1, 1, 0.1f);
-    private static final Color BTN_PRESSED_COLOR = new Color(1, 1, 1, 0.125f);
-    private static final Color CIRCLE_COLOR = new Color(1, 1, 1, 0.075f);
-    private static final Color CIRCLE_ACTIVE_COLOR = new Color(1, 1, 1, 0.15f);
+    private static final Color BTN_COLOR = new Color(1, 1, 1, 0.05f);
+    private static final Color BTN_PRESSED_COLOR = new Color(1, 1, 1, 0.12f);
+    private static final Color CIRCLE_COLOR = new Color(1, 1, 1, 0.04f);
+    private static final Color CIRCLE_ACTIVE_COLOR = new Color(1, 1, 1, 0.10f);
+    private static final Color SHADOW_COLOR = new Color(0, 0, 0, 0.07f);
+    private static final Color SHADOW_PRESSED_COLOR = new Color(0, 0, 0, 0.12f);
+    private static final float SHADOW_PAD_FRAC = 0.08f;
 
     private static final float DEAD_ZONE = 0.15f;
     private static final float CORNER_RADIUS_FRAC = 0.15f; // rounded corner as fraction of button size
@@ -54,6 +58,11 @@ public class TouchControls {
     // D-pad center for layout
     private float dpadCenterX, dpadCenterY;
 
+    // Promoted from layoutZones locals for external access
+    private float actionCenterX, actionCenterY;
+    private float bs, spread, uPerCm;
+    private float screenW, screenH;
+
     // Single action button (zoneA = touch area, zoneADraw = visible button)
     private final Rectangle zoneA = new Rectangle();
     private final Rectangle zoneADraw = new Rectangle();
@@ -75,24 +84,27 @@ public class TouchControls {
     }
 
     private void layoutZones(float w, float h) {
+        screenW = w;
+        screenH = h;
+
         // Gdx.graphics.getPpcX() reports pixels-per-cm, but on iOS the world
         // coordinates are logical points (pixels / pixelsPerPoint). Convert
         // to points-per-cm so the sizes below map to real centimetres on
         // both iOS and Android. backBufferScale is 1 on Android so the
         // calculation is cross-platform safe.
         float scale = Math.max(1f, Gdx.graphics.getBackBufferScale());
-        float uPerCm = Math.max(20f, Math.min(200f, Gdx.graphics.getPpcX())) / scale;
+        uPerCm = Math.max(20f, Math.min(200f, Gdx.graphics.getPpcX())) / scale;
         boolean tablet = Math.min(w, h) / uPerCm >= TABLET_MIN_SHORT_CM;
         float sizeScale = tablet ? TABLET_SCALE : PHONE_SCALE;
-        float bs = Math.min(BUTTON_CM * sizeScale * uPerCm, h / 5f);
+        bs = Math.min(BUTTON_CM * sizeScale * uPerCm, h / 5f);
         float pad = PADDING_CM * uPerCm;
-        float spread = DPAD_SPREAD_CM * sizeScale * uPerCm;
+        spread = DPAD_SPREAD_CM * sizeScale * uPerCm;
 
         // Circle pad (shared center with D-pad)
         circleRadius = CIRCLE_RADIUS_CM * sizeScale * uPerCm;
         circleInnerRadius = circleRadius * DEAD_ZONE;
 
-        float actionCenterX;
+        // Default positions
         if (leftHanded) {
             dpadCenterX = pad + circleRadius;
             actionCenterX = w - pad - bs * 0.7f;
@@ -103,6 +115,17 @@ public class TouchControls {
         // On tablets anchor to a fixed physical distance from the bottom edge —
         // h*0.28 would place the D-pad too high on a tall tablet screen.
         dpadCenterY = tablet ? TABLET_BOTTOM_CM * uPerCm : h * 0.28f;
+        actionCenterY = dpadCenterY;
+
+        // Apply custom positions if set
+        AppSettings s = AppSettings.get();
+        if (s != null && s.hasCustomDpadPosition()) {
+            dpadCenterX = s.isDpadAnchorRight() ? (w - s.getDpadEdgeXCm() * uPerCm) : (s.getDpadEdgeXCm() * uPerCm);
+            dpadCenterY = s.getDpadEdgeYCm() * uPerCm;
+            actionCenterX = s.isActionAnchorRight() ? (w - s.getActionEdgeXCm() * uPerCm) : (s.getActionEdgeXCm() * uPerCm);
+            actionCenterY = s.getActionEdgeYCm() * uPerCm;
+        }
+
         circleCenterX = dpadCenterX;
         circleCenterY = dpadCenterY;
 
@@ -114,11 +137,22 @@ public class TouchControls {
 
         // Single action button — bigger
         float abSize = bs * 1.4f;
-        float actionY = dpadCenterY;
-        zoneADraw.set(actionCenterX - abSize / 2, actionY - abSize / 2, abSize, abSize);
+        zoneADraw.set(actionCenterX - abSize / 2, actionCenterY - abSize / 2, abSize, abSize);
         // Touch area is 2x wider and 2x taller, centered on the same point
-        zoneA.set(actionCenterX - abSize, actionY - abSize, abSize * 2, abSize * 2);
+        zoneA.set(actionCenterX - abSize, actionCenterY - abSize, abSize * 2, abSize * 2);
     }
+
+    // ---- Public getters for DpadSetupOverlay ----
+    public float getButtonSize() { return bs; }
+    public float getSpread() { return spread; }
+    public float getCircleRadius() { return circleRadius; }
+    public float getDpadCenterX() { return dpadCenterX; }
+    public float getDpadCenterY() { return dpadCenterY; }
+    public float getActionCenterX() { return actionCenterX; }
+    public float getActionCenterY() { return actionCenterY; }
+    public float getScreenWidth() { return screenW; }
+    public float getScreenHeight() { return screenH; }
+    public float getUnitsPerCm() { return uPerCm; }
 
     public void poll() {
         boolean a = false;
@@ -228,6 +262,8 @@ public class TouchControls {
             drawRoundedButton(zoneRight, InputManager.Action.RIGHT);
         } else {
             // Fly mode: circle pad
+            shapes.setColor(SHADOW_COLOR);
+            shapes.circle(circleCenterX, circleCenterY, circleRadius * (1f + SHADOW_PAD_FRAC), 32);
             shapes.setColor(circlePointer >= 0 ? CIRCLE_ACTIVE_COLOR : CIRCLE_COLOR);
             shapes.circle(circleCenterX, circleCenterY, circleRadius, 32);
             shapes.setColor(0, 0, 0, 0.3f);
@@ -251,6 +287,9 @@ public class TouchControls {
     }
 
     private void drawRoundedButton(Rectangle zone, InputManager.Action action) {
+        float pad = Math.min(zone.width, zone.height) * SHADOW_PAD_FRAC;
+        shapes.setColor(inputManager.isPressed(action) ? SHADOW_PRESSED_COLOR : SHADOW_COLOR);
+        drawRoundedRect(zone.x - pad, zone.y - pad, zone.width + pad * 2f, zone.height + pad * 2f);
         shapes.setColor(inputManager.isPressed(action) ? BTN_PRESSED_COLOR : BTN_COLOR);
         drawRoundedRect(zone.x, zone.y, zone.width, zone.height);
     }

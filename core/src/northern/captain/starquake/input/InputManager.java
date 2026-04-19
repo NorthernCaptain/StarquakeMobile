@@ -24,6 +24,9 @@ public class InputManager {
 
     private final boolean[] pressed     = new boolean[COUNT];
     private final boolean[] justPressed = new boolean[COUNT];
+    private final boolean[] touchPressed    = new boolean[COUNT];
+    private final boolean[] keyboardPressed = new boolean[COUNT];
+    private final boolean[] gamepadPressed  = new boolean[COUNT];
 
     // Analog direction from touch circle pad (0,0 = no input, normalized -1..1)
     private float analogX, analogY;
@@ -44,9 +47,7 @@ public class InputManager {
 
     /** Called by TouchControls when a touch zone is pressed/released. */
     public void setTouchState(Action action, boolean down) {
-        int i = action.ordinal();
-        if (down && !pressed[i]) justPressed[i] = true;
-        pressed[i] = down;
+        setSourceState(touchPressed, action, down);
     }
 
     public boolean isPressed(Action action) {
@@ -76,14 +77,31 @@ public class InputManager {
 
     // --- internal: set/clear from events ---
 
-    private void press(Action action) {
+    private void setSourceState(boolean[] source, Action action, boolean down) {
         int i = action.ordinal();
-        if (!pressed[i]) justPressed[i] = true;
-        pressed[i] = true;
+        if (source[i] == down) return;
+
+        boolean wasPressed = pressed[i];
+        source[i] = down;
+        boolean nowPressed = touchPressed[i] || keyboardPressed[i] || gamepadPressed[i];
+        if (nowPressed && !wasPressed) justPressed[i] = true;
+        pressed[i] = nowPressed;
     }
 
-    private void release(Action action) {
-        pressed[action.ordinal()] = false;
+    private void pressKeyboard(Action action) {
+        setSourceState(keyboardPressed, action, true);
+    }
+
+    private void releaseKeyboard(Action action) {
+        setSourceState(keyboardPressed, action, false);
+    }
+
+    private void pressGamepad(Action action) {
+        setSourceState(gamepadPressed, action, true);
+    }
+
+    private void releaseGamepad(Action action) {
+        setSourceState(gamepadPressed, action, false);
     }
 
     // ---- Keyboard ----
@@ -92,14 +110,14 @@ public class InputManager {
         @Override
         public boolean keyDown(int keycode) {
             Action a = mapKey(keycode);
-            if (a != null) { press(a); return true; }
+            if (a != null) { pressKeyboard(a); return true; }
             return false;
         }
 
         @Override
         public boolean keyUp(int keycode) {
             Action a = mapKey(keycode);
-            if (a != null) { release(a); return true; }
+            if (a != null) { releaseKeyboard(a); return true; }
             return false;
         }
 
@@ -109,6 +127,7 @@ public class InputManager {
                 case Input.Keys.RIGHT: return Action.RIGHT;
                 case Input.Keys.UP:    return Action.UP;
                 case Input.Keys.DOWN:  return Action.DOWN;
+                case Input.Keys.SPACE:
                 case Input.Keys.Z:     return Action.ACTION_A;
                 case Input.Keys.X:
                 case Input.Keys.ESCAPE:
@@ -126,14 +145,14 @@ public class InputManager {
         @Override
         public boolean buttonDown(Controller controller, int buttonIndex) {
             Action a = mapButton(controller, buttonIndex);
-            if (a != null) { press(a); return true; }
+            if (a != null) { pressGamepad(a); return true; }
             return false;
         }
 
         @Override
         public boolean buttonUp(Controller controller, int buttonIndex) {
             Action a = mapButton(controller, buttonIndex);
-            if (a != null) { release(a); return true; }
+            if (a != null) { releaseGamepad(a); return true; }
             return false;
         }
 
@@ -141,17 +160,17 @@ public class InputManager {
         public boolean axisMoved(Controller controller, int axisIndex, float value) {
             ControllerMapping m = controller.getMapping();
             if (axisIndex == m.axisLeftX) {
-                release(Action.LEFT);
-                release(Action.RIGHT);
-                if (value < -DEAD_ZONE) press(Action.LEFT);
-                else if (value > DEAD_ZONE) press(Action.RIGHT);
+                releaseGamepad(Action.LEFT);
+                releaseGamepad(Action.RIGHT);
+                if (value < -DEAD_ZONE) pressGamepad(Action.LEFT);
+                else if (value > DEAD_ZONE) pressGamepad(Action.RIGHT);
                 return true;
             }
             if (axisIndex == m.axisLeftY) {
-                release(Action.UP);
-                release(Action.DOWN);
-                if (value < -DEAD_ZONE) press(Action.UP);
-                else if (value > DEAD_ZONE) press(Action.DOWN);
+                releaseGamepad(Action.UP);
+                releaseGamepad(Action.DOWN);
+                if (value < -DEAD_ZONE) pressGamepad(Action.UP);
+                else if (value > DEAD_ZONE) pressGamepad(Action.DOWN);
                 return true;
             }
             return false;

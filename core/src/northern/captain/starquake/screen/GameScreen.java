@@ -18,6 +18,7 @@ import northern.captain.starquake.input.InputManager.Action;
 import northern.captain.starquake.input.TouchControls;
 import northern.captain.starquake.hud.Hud;
 import northern.captain.starquake.world.Blob;
+import northern.captain.starquake.world.AuraRenderer;
 import northern.captain.starquake.world.Inventory;
 import northern.captain.starquake.world.items.ItemManager;
 import northern.captain.starquake.world.items.ItemPickup;
@@ -82,6 +83,7 @@ public class GameScreen implements Screen {
     private final InputManager inputManager;
     private final TouchControls touchControls;
     private final RoomRenderer roomRenderer;
+    private final AuraRenderer auraRenderer;
     private final BlobRenderer blobRenderer;
     private final PlatformRenderer platformRenderer;
     private final GameObjectRegistry objectRegistry;
@@ -126,6 +128,7 @@ public class GameScreen implements Screen {
         this.game = game;
         this.continuing = continuing;
         roomRenderer = new RoomRenderer(game.assets);
+        auraRenderer = new AuraRenderer(game.assets);
         blobRenderer = new BlobRenderer(game.assets);
         platformRenderer = new PlatformRenderer(game.assets);
 
@@ -692,6 +695,15 @@ public class GameScreen implements Screen {
 
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+
+        if (teleportTransition == null && isRoomTransitioning()) {
+            float t = Math.min(transitionTime / TRANSITION_DURATION, 1f);
+            auraRenderer.render(terrainPrev, gameViewport, 1f - t);
+            auraRenderer.render(terrainCur, gameViewport, t);
+        } else if (teleportTransition == null) {
+            auraRenderer.render(terrainCur, gameViewport);
+        }
+
         gameViewport.apply();
         batch.setProjectionMatrix(gameViewport.getCamera().combined);
         batch.begin();
@@ -704,7 +716,6 @@ public class GameScreen implements Screen {
             renderRoom(terrainCur, delta);
         }
 
-        hud.setDebugRoomIndex(room.roomIndex);
         hud.render(batch, gameState, delta);
 
         // Core delivery flying item renders on top of HUD
@@ -821,6 +832,7 @@ public class GameScreen implements Screen {
     @Override
     public void resize(int width, int height) {
         gameViewport.update(width, height, true);
+        auraRenderer.resize(width, height);
         touchControls.resize(width, height);
     }
 
@@ -851,6 +863,7 @@ public class GameScreen implements Screen {
         AchievementManager.dispose();
         Teleporter.suppressUntilExit = false;
         batch.dispose();
+        auraRenderer.dispose();
         roomRenderer.dispose();
         platformRenderer.dispose();
         transitionManager.dispose();
