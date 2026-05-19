@@ -45,6 +45,63 @@ Starquake/
     └── extract_graphics.py       # Asset extraction script
 ```
 
+## Build & Run
+
+### Desktop
+
+```bash
+./gradlew :desktop:run
+```
+
+### Android
+
+```bash
+./gradlew :android:installDebug     # install debug build on connected device
+./gradlew :android:assembleRelease  # signed release APK/AAB for Play Store
+```
+
+### iOS
+
+RoboVM's bundled libimobiledevice does not support iOS 17+, so use Apple's `xcrun devicectl` for install/launch on modern devices.
+
+**Development build** (sideload to your phone/iPad with the `Starquake Dev` profile):
+
+```bash
+./gradlew :ios:build     # produces ios/build/robovm.tmp/Starquake.app
+xcrun devicectl device install app --device <udid> ios/build/robovm.tmp/Starquake.app
+xcrun devicectl device process launch --console --terminate-existing \
+    --device <udid> northern.captain.starquake.ios
+```
+
+`--console` streams stdout/stderr (including Java stack traces) back to the terminal. Drop it if the launch tunnel hangs on a particular device.
+
+**Simulator**:
+
+```bash
+./gradlew :ios:launchIPadSimulator    # or :ios:launchIPhoneSimulator
+```
+
+**Distribution IPA for App Store Connect** — MUST use the `-Pios.dist=true` flag, otherwise the build uses the Dev profile (get-task-allow=true, Apple Development cert) which App Store Connect rejects with `ERROR ITMS-90164` / HTTP 409 "Missing code-signing certificate":
+
+```bash
+./gradlew :ios:createIPA -Pios.dist=true
+# → ios/build/robovm/Starquake.ipa  (signed with Starquake Dist profile)
+```
+
+Verify the embedded profile is the dist one before uploading:
+
+```bash
+unzip -p ios/build/robovm/Starquake.ipa Payload/Starquake.app/embedded.mobileprovision \
+    | security cms -D | plutil -p - | grep -E '"Name"|get-task-allow'
+# expected:
+#     "get-task-allow" => false
+#   "Name" => "Starquake Dist"
+```
+
+Then upload via Transporter.app or `xcrun altool --upload-app -f ios/build/robovm/Starquake.ipa`.
+
+The signing identity + profile selection lives in `ios/build.gradle`.
+
 ## Asset Extraction
 
 All graphics were extracted directly from the ZX Spectrum ROM. No pre-existing sprite rips exist online for Starquake.

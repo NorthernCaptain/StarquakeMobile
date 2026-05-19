@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ObjectSet;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
 import northern.captain.starquake.AppSettings;
 import northern.captain.starquake.StarquakeGame;
@@ -79,6 +80,7 @@ public class GameScreen implements Screen {
     private final StarquakeGame game;
     private final SpriteBatch batch = new SpriteBatch();
     private final FitViewport gameViewport = new FitViewport(VIEWPORT_W, VIEWPORT_H);
+    private final ScreenViewport screenViewport = new ScreenViewport();
 
     private final InputManager inputManager;
     private final TouchControls touchControls;
@@ -394,11 +396,12 @@ public class GameScreen implements Screen {
             pauseOverlay.update(delta, inputManager);
             checkPauseTaps();
             renderWorld(0); // render frozen world (delta=0)
+            renderPauseDim();
             // Render pause overlay on top
             gameViewport.apply();
             batch.setProjectionMatrix(gameViewport.getCamera().combined);
             batch.begin();
-            pauseOverlay.render(batch);
+            pauseOverlay.renderPanelOnly(batch);
             batch.end();
             if (pauseOverlay.isDone()) {
                 PauseOverlay.Result result = pauseOverlay.getResult();
@@ -824,6 +827,20 @@ public class GameScreen implements Screen {
         }
     }
 
+    private void renderPauseDim() {
+        float alpha = pauseOverlay.getDimAlpha();
+        if (alpha <= 0f) return;
+
+        screenViewport.apply();
+        batch.setProjectionMatrix(screenViewport.getCamera().combined);
+        batch.begin();
+        batch.setColor(0, 0, 0, alpha);
+        batch.draw(game.assets.whitePixel, 0, 0,
+                screenViewport.getWorldWidth(), screenViewport.getWorldHeight());
+        batch.setColor(1, 1, 1, 1);
+        batch.end();
+    }
+
     /** Get the current room's rendered terrain texture. Ensures FBO is rendered. */
     public TextureRegion getRoomTerrain() {
         return roomRenderer.getTerrainTexture(room);
@@ -832,12 +849,14 @@ public class GameScreen implements Screen {
     @Override
     public void resize(int width, int height) {
         gameViewport.update(width, height, true);
+        screenViewport.update(width, height, true);
         auraRenderer.resize(width, height);
         touchControls.resize(width, height);
     }
 
     @Override
     public void show() {
+        inputManager.connectControllers();
     }
 
     @Override
@@ -854,6 +873,7 @@ public class GameScreen implements Screen {
 
     @Override
     public void hide() {
+        inputManager.disconnectControllers();
     }
 
     @Override

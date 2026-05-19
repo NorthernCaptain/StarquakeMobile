@@ -26,7 +26,9 @@ public class InputManager {
     private final boolean[] justPressed = new boolean[COUNT];
     private final boolean[] touchPressed    = new boolean[COUNT];
     private final boolean[] keyboardPressed = new boolean[COUNT];
-    private final boolean[] gamepadPressed  = new boolean[COUNT];
+    private final boolean[] gamepadButtonPressed = new boolean[COUNT];
+    private final boolean[] gamepadAxisPressed   = new boolean[COUNT];
+    private boolean controllersConnected;
 
     // Analog direction from touch circle pad (0,0 = no input, normalized -1..1)
     private float analogX, analogY;
@@ -83,7 +85,8 @@ public class InputManager {
 
         boolean wasPressed = pressed[i];
         source[i] = down;
-        boolean nowPressed = touchPressed[i] || keyboardPressed[i] || gamepadPressed[i];
+        boolean nowPressed = touchPressed[i] || keyboardPressed[i]
+                || gamepadButtonPressed[i] || gamepadAxisPressed[i];
         if (nowPressed && !wasPressed) justPressed[i] = true;
         pressed[i] = nowPressed;
     }
@@ -96,12 +99,16 @@ public class InputManager {
         setSourceState(keyboardPressed, action, false);
     }
 
-    private void pressGamepad(Action action) {
-        setSourceState(gamepadPressed, action, true);
+    private void pressGamepadButton(Action action) {
+        setSourceState(gamepadButtonPressed, action, true);
     }
 
-    private void releaseGamepad(Action action) {
-        setSourceState(gamepadPressed, action, false);
+    private void releaseGamepadButton(Action action) {
+        setSourceState(gamepadButtonPressed, action, false);
+    }
+
+    private void setGamepadAxis(Action action, boolean down) {
+        setSourceState(gamepadAxisPressed, action, down);
     }
 
     // ---- Keyboard ----
@@ -145,14 +152,14 @@ public class InputManager {
         @Override
         public boolean buttonDown(Controller controller, int buttonIndex) {
             Action a = mapButton(controller, buttonIndex);
-            if (a != null) { pressGamepad(a); return true; }
+            if (a != null) { pressGamepadButton(a); return true; }
             return false;
         }
 
         @Override
         public boolean buttonUp(Controller controller, int buttonIndex) {
             Action a = mapButton(controller, buttonIndex);
-            if (a != null) { releaseGamepad(a); return true; }
+            if (a != null) { releaseGamepadButton(a); return true; }
             return false;
         }
 
@@ -160,17 +167,13 @@ public class InputManager {
         public boolean axisMoved(Controller controller, int axisIndex, float value) {
             ControllerMapping m = controller.getMapping();
             if (axisIndex == m.axisLeftX) {
-                releaseGamepad(Action.LEFT);
-                releaseGamepad(Action.RIGHT);
-                if (value < -DEAD_ZONE) pressGamepad(Action.LEFT);
-                else if (value > DEAD_ZONE) pressGamepad(Action.RIGHT);
+                setGamepadAxis(Action.LEFT, value < -DEAD_ZONE);
+                setGamepadAxis(Action.RIGHT, value > DEAD_ZONE);
                 return true;
             }
             if (axisIndex == m.axisLeftY) {
-                releaseGamepad(Action.UP);
-                releaseGamepad(Action.DOWN);
-                if (value < -DEAD_ZONE) pressGamepad(Action.UP);
-                else if (value > DEAD_ZONE) pressGamepad(Action.DOWN);
+                setGamepadAxis(Action.UP, value < -DEAD_ZONE);
+                setGamepadAxis(Action.DOWN, value > DEAD_ZONE);
                 return true;
             }
             return false;
@@ -190,10 +193,22 @@ public class InputManager {
 
     /** Register this manager's gamepad listener with all connected controllers. */
     public void connectControllers() {
+        if (controllersConnected) return;
         Controllers.addListener(gamepadListener);
+        controllersConnected = true;
     }
 
     public void disconnectControllers() {
+        if (!controllersConnected) return;
         Controllers.removeListener(gamepadListener);
+        controllersConnected = false;
+        clearSource(gamepadButtonPressed);
+        clearSource(gamepadAxisPressed);
+    }
+
+    private void clearSource(boolean[] source) {
+        for (int i = 0; i < COUNT; i++) {
+            if (source[i]) setSourceState(source, Action.values()[i], false);
+        }
     }
 }

@@ -75,7 +75,8 @@ public class CoreAssembly {
     private float deliverEndX, deliverEndY;
 
     // HUD inventory slot positions (viewport coords)
-    private static final float HUD_SLOT_BASE_X = 256 - 4 * 17 - 2;
+    // HUD slots were shifted 16px left to make room for the pause icon — keep in sync with Hud.slotX.
+    private static final float HUD_SLOT_BASE_X = 256 - 4 * 17 - 2 - 16;
     private static final float HUD_SLOT_Y = 144 + (24 - 16) / 2f;
     private static final float HUD_SLOT_STEP = 17;
 

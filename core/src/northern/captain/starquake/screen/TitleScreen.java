@@ -737,10 +737,14 @@ public class TitleScreen implements Screen {
         if (dpadSetupOverlay != null) dpadSetupOverlay.resize(width, height);
     }
 
-    @Override public void show() {}
+    @Override public void show() {
+        inputManager.connectControllers();
+    }
     @Override public void pause() {}
     @Override public void resume() {}
-    @Override public void hide() {}
+    @Override public void hide() {
+        inputManager.disconnectControllers();
+    }
 
     @Override
     public void dispose() {

@@ -191,39 +191,49 @@ public class PauseOverlay implements Overlay {
 
     @Override
     public void render(SpriteBatch batch) {
+        float dimAlpha = getDimAlpha();
+        if (dimAlpha > 0f) {
+            batch.setColor(0, 0, 0, dimAlpha);
+            batch.draw(pixel, 0, 0, VIEWPORT_W, VIEWPORT_H);
+        }
+        renderPanelOnly(batch);
+        batch.setColor(Color.WHITE);
+    }
+
+    public float getDimAlpha() {
         switch (phase) {
-            case FADE_OUT: {
-                float a = Math.min(timer / FADE_TIME, 1f) * 0.7f;
-                batch.setColor(0, 0, 0, a);
-                batch.draw(pixel, 0, 0, VIEWPORT_W, VIEWPORT_H);
-                break;
-            }
+            case FADE_OUT:
+                return Math.min(timer / FADE_TIME, 1f) * 0.7f;
+            case SLIDE_IN:
+            case ACTIVE:
+            case SLIDE_OUT:
+                return 0.7f;
+            case FADE_IN:
+                return (1f - Math.min(timer / FADE_TIME, 1f)) * 0.7f;
+            case RESUME_WAIT:
+            case DONE:
+            default:
+                return 0f;
+        }
+    }
+
+    public void renderPanelOnly(SpriteBatch batch) {
+        switch (phase) {
             case SLIDE_IN: {
-                batch.setColor(0, 0, 0, 0.7f);
-                batch.draw(pixel, 0, 0, VIEWPORT_W, VIEWPORT_H);
                 float t = Interpolation.pow2Out.apply(Math.min(timer / SLIDE_TIME, 1f));
                 renderPanel(batch, VIEWPORT_H * (1f - t));
                 break;
             }
-            case ACTIVE: {
-                batch.setColor(0, 0, 0, 0.7f);
-                batch.draw(pixel, 0, 0, VIEWPORT_W, VIEWPORT_H);
+            case ACTIVE:
                 renderPanel(batch, 0);
                 break;
-            }
             case SLIDE_OUT: {
-                batch.setColor(0, 0, 0, 0.7f);
-                batch.draw(pixel, 0, 0, VIEWPORT_W, VIEWPORT_H);
                 float t = Interpolation.pow2In.apply(Math.min(timer / SLIDE_TIME, 1f));
                 renderPanel(batch, VIEWPORT_H * t);
                 break;
             }
-            case FADE_IN: {
-                float a = (1f - Math.min(timer / FADE_TIME, 1f)) * 0.7f;
-                batch.setColor(0, 0, 0, a);
-                batch.draw(pixel, 0, 0, VIEWPORT_W, VIEWPORT_H);
-                break;
-            }
+            case FADE_OUT:
+            case FADE_IN:
             case RESUME_WAIT:
             case DONE:
                 break;
