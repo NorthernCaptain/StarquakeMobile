@@ -47,8 +47,8 @@ android {
         minSdkVersion 24
         targetSdk 37
         applicationId 'northern.captain.starquake.android'
-        versionName "1.0.3"
-        versionCode 2611271
+        versionName "1.0.4"
+        versionCode 2611301
         ndk {
             abiFilters 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'
         }
