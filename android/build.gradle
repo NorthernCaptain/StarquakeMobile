@@ -1,5 +1,5 @@
 android {
-    compileSdk 35
+    compileSdk 37
     namespace 'northern.captain.starquake.android'
 
     packagingOptions {
@@ -28,12 +28,27 @@ android {
         }
     }
 
+    def releaseProps = new Properties()
+    def localPropsFile = rootProject.file("local.properties")
+    if (localPropsFile.exists()) localPropsFile.withInputStream { releaseProps.load(it) }
+
+    signingConfigs {
+        release {
+            if (releaseProps.getProperty("release.storeFile")) {
+                storeFile file(releaseProps.getProperty("release.storeFile"))
+                storePassword releaseProps.getProperty("release.storePassword")
+                keyAlias releaseProps.getProperty("release.keyAlias")
+                keyPassword releaseProps.getProperty("release.keyPassword")
+            }
+        }
+    }
+
     defaultConfig {
         minSdkVersion 24
-        targetSdk 35
+        targetSdk 37
         applicationId 'northern.captain.starquake.android'
-        versionName "1.0.2"
-        versionCode 2604193
+        versionName "1.0.3"
+        versionCode 2611271
         ndk {
             abiFilters 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'
         }
@@ -51,7 +66,7 @@ android {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     'proguard-project.txt'
-            signingConfig signingConfigs.debug
+            signingConfig releaseProps.getProperty("release.storeFile") ? signingConfigs.release : signingConfigs.debug
         }
     }
 }

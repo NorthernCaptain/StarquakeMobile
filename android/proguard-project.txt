@@ -1,0 +1,31 @@
+-renamesourcefileattribute SourceFile
+-keepattributes SourceFile,LineNumberTable
+-keepattributes *Annotation*
+
+-dontwarn com.badlogic.gdx.backends.android.AndroidFragmentApplication
+-dontwarn com.badlogic.gdx.graphics.g2d.freetype.FreetypeBuild
+-dontwarn com.badlogic.gdx.utils.GdxBuild
+-dontwarn com.badlogic.gdx.physics.box2d.utils.Box2DBuild
+-dontwarn com.badlogic.gdx.jnigen.BuildTarget*
+-dontwarn com.badlogic.gdx.controllers.**
+
+-keepclassmembers class com.badlogic.gdx.backends.android.AndroidInput* {
+   <init>(com.badlogic.gdx.Application, android.content.Context, java.lang.Object, com.badlogic.gdx.backends.android.AndroidApplicationConfiguration);
+}
+
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
+
+# gdx-controllers creates platform controller managers by class name.
+-keep class com.badlogic.gdx.controllers.** { *; }
+
+# Keep libGDX action/pool classes: R8 class merging can break libGDX's class-keyed pooling.
+-keep class com.badlogic.gdx.scenes.scene2d.actions.** { *; }
+-keep class com.badlogic.gdx.utils.Pool { *; }
+-keep class com.badlogic.gdx.utils.Pool$* { *; }
+-keep class com.badlogic.gdx.utils.Pools { *; }
+-keep class com.badlogic.gdx.utils.DefaultPool { *; }
+-keep class com.badlogic.gdx.utils.DefaultPool$* { *; }
+-keep class com.badlogic.gdx.utils.PoolManager { *; }
+-keep class com.badlogic.gdx.utils.PoolManager$* { *; }

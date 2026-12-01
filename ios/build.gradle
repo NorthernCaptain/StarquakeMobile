@@ -10,7 +10,7 @@ buildscript {
 }
 apply plugin: "robovm"
 
-sourceCompatibility = '1.8'
+java.sourceCompatibility = '1.8'
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
 ext {
